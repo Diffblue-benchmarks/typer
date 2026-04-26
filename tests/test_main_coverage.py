@@ -443,6 +443,22 @@ def test_solve_typer_info_help_from_typer_instance_info_callback():
     result = solve_typer_info_help(info)
     assert "typer init callback help" in result
 
+def test_solve_typer_info_help_from_registered_callback_explicit_help():
+    sub_app = typer.Typer(add_completion=False)
+    sub_app.registered_callback = TyperInfo(None, help="registered callback explicit help")
+    info = TyperInfo(sub_app)
+    result = solve_typer_info_help(info)
+    assert result == "registered callback explicit help"
+
+def test_solve_typer_info_help_from_typer_init_callback_docstring():
+    def my_init_cb():
+        """typer init callback docstring"""
+        pass
+    sub_app = typer.Typer(add_completion=False, callback=my_init_cb)
+    info = TyperInfo(sub_app)
+    result = solve_typer_info_help(info)
+    assert "typer init callback docstring" in result
+
 
 # --- solve_typer_info_defaults ---
 
