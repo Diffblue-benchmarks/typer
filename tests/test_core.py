@@ -624,3 +624,54 @@ def test_typer_main_shell_completion_with_instruction(monkeypatch):
             prog_name="myapp",
             complete_var="_MYAPP_COMPLETE",
         )
+
+
+# ---- TyperOption.get_help_record uncovered lines ----
+
+def test_option_get_help_record_slash_prefix_sets_any_prefix_is_slash():
+    """Slash-prefixed option names trigger any_prefix_is_slash (line 508)."""
+    opt = TyperOption(param_decls=["/verbose"], is_flag=True)
+    ctx = click.Context(click.Command("test"))
+    result = opt.get_help_record(ctx)
+    assert result is not None
+    assert "; " in result[0] or "/verbose" in result[0]
+
+
+def test_option_get_help_record_auto_envvar_prefix(monkeypatch):
+    """auto_envvar_prefix generates envvar when envvar is None (lines 527, 532)."""
+    opt = TyperOption(
+        param_decls=["--my-option"],
+        show_envvar=True,
+        allow_from_autoenv=True,
+    )
+    cmd = click.Command("test", params=[opt])
+    ctx = click.Context(cmd, auto_envvar_prefix="APP")
+    result = opt.get_help_record(ctx)
+    assert result is not None
+    assert "APP_MY_OPTION" in result[1]
+
+
+def test_option_get_help_record_ctx_obj_dict_markup_mode(monkeypatch):
+    """ctx.obj dict sets rich_markup_mode (line 577)."""
+    from typer.core import MARKUP_MODE_KEY
+    opt = TyperOption(param_decls=["--name"], required=True)
+    cmd = click.Command("test", params=[opt])
+    ctx = click.Context(cmd)
+    ctx.obj = {MARKUP_MODE_KEY: None}
+    result = opt.get_help_record(ctx)
+    assert result is not None
+    assert "required" in result[1]
+
+
+def test_option_get_help_record_rich_markup_mode_escape(monkeypatch):
+    """rich markup mode 'rich' triggers escape_before_html_export (lines 580, 582)."""
+    from typer.core import MARKUP_MODE_KEY, HAS_RICH
+    if not HAS_RICH:
+        pytest.skip("Rich not available")
+    opt = TyperOption(param_decls=["--name"], required=True)
+    cmd = click.Command("test", params=[opt])
+    ctx = click.Context(cmd)
+    ctx.obj = {MARKUP_MODE_KEY: "rich"}
+    result = opt.get_help_record(ctx)
+    assert result is not None
+    assert "required" in result[1]
