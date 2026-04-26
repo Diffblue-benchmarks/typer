@@ -711,6 +711,60 @@ def test_except_hook_with_pretty_disabled(monkeypatch):
     except_hook(ValueError, exc, None)
     assert ValueError in called
 
+def test_except_hook_pretty_enabled_no_rich_short(monkeypatch, capsys):
+    import typer.main as main_module
+    monkeypatch.setattr(main_module, "HAS_RICH", False)
+    monkeypatch.delenv("TYPER_STANDARD_TRACEBACK", raising=False)
+    monkeypatch.delenv("_TYPER_STANDARD_TRACEBACK", raising=False)
+    app_instance = typer.Typer(pretty_exceptions_enable=True, pretty_exceptions_short=True)
+    @app_instance.command()
+    def cmd():
+        raise ValueError("short test")
+    try:
+        app_instance(standalone_mode=False, args=[])
+    except ValueError:
+        exc_type, exc_value, tb = sys.exc_info()
+    except_hook(exc_type, exc_value, tb)
+    captured = capsys.readouterr()
+    assert "ValueError" in captured.err
+
+def test_except_hook_pretty_enabled_no_rich_long(monkeypatch, capsys):
+    import typer.main as main_module
+    monkeypatch.setattr(main_module, "HAS_RICH", False)
+    monkeypatch.delenv("TYPER_STANDARD_TRACEBACK", raising=False)
+    monkeypatch.delenv("_TYPER_STANDARD_TRACEBACK", raising=False)
+    app_instance = typer.Typer(pretty_exceptions_enable=True, pretty_exceptions_short=False)
+    @app_instance.command()
+    def cmd():
+        raise ValueError("long test")
+    try:
+        app_instance(standalone_mode=False, args=[])
+    except ValueError:
+        exc_type, exc_value, tb = sys.exc_info()
+    except_hook(exc_type, exc_value, tb)
+    captured = capsys.readouterr()
+    assert "ValueError" in captured.err
+
+def test_except_hook_pretty_enabled_rich(monkeypatch):
+    import typer.main as main_module
+    from typer import rich_utils
+    monkeypatch.delenv("TYPER_STANDARD_TRACEBACK", raising=False)
+    monkeypatch.delenv("_TYPER_STANDARD_TRACEBACK", raising=False)
+    printed = []
+    mock_console = type("MockConsole", (), {"print": lambda self, x: printed.append(x)})()
+    monkeypatch.setattr(rich_utils, "_get_rich_console", lambda stderr=False: mock_console)
+    monkeypatch.setattr(rich_utils, "get_traceback", lambda exc, config, dirs: "mock_tb")
+    app_instance = typer.Typer(pretty_exceptions_enable=True, pretty_exceptions_short=True)
+    @app_instance.command()
+    def cmd():
+        raise ValueError("rich test")
+    try:
+        app_instance(standalone_mode=False, args=[])
+    except ValueError:
+        exc_type, exc_value, tb = sys.exc_info()
+    except_hook(exc_type, exc_value, tb)
+    assert "mock_tb" in printed
+
 
 # --- launch ---
 
