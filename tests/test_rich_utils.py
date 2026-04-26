@@ -398,3 +398,70 @@ def test_rich_format_help_with_markdown():
 
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
+
+
+def test_rich_format_help_hidden_option():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        name: str = typer.Option("World", help="Your name"),
+        secret: str = typer.Option("hidden", hidden=True, help="Secret option"),
+    ):
+        """Command with hidden option."""
+        typer.echo(name)
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "--secret" not in result.output
+
+
+def test_rich_format_help_argument_with_custom_panel():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        name: str = typer.Argument(..., help="Your name", rich_help_panel="Custom Args"),
+    ):
+        """Command with argument in custom panel."""
+        typer.echo(name)
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "Custom Args" in result.output
+
+
+def test_rich_format_help_group_command_with_custom_panel():
+    app = typer.Typer()
+
+    @app.command(rich_help_panel="Custom Commands")
+    def hello():
+        """Hello command."""
+        typer.echo("hello")
+
+    @app.command()
+    def bye():
+        """Bye command."""
+        typer.echo("bye")
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "Custom Commands" in result.output
+
+
+def test_rich_format_help_epilog_content():
+    app = typer.Typer(epilog="This is the epilog text.")
+
+    @app.command()
+    def hello():
+        """Hello."""
+        typer.echo("hello")
+
+    @app.command()
+    def bye():
+        """Bye."""
+        typer.echo("bye")
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "epilog" in result.output.lower()
