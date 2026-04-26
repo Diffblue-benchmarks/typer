@@ -446,6 +446,60 @@ def test_typer_group_resolve_command_no_suggestion():
     assert result.exit_code != 0
 
 
+def test_typer_group_resolve_command_multi_suggests_did_you_mean():
+    """With multiple commands, a close typo triggers 'Did you mean'."""
+    app = typer.Typer()
+
+    @app.command()
+    def hello():
+        typer.echo("Hello!")
+
+    @app.command()
+    def greet():
+        typer.echo("Greet!")
+
+    result = runner.invoke(app, ["helo"])
+    assert result.exit_code != 0
+    assert "Did you mean" in result.output
+
+
+def test_typer_group_resolve_command_multi_no_close_match():
+    """With multiple commands, an unrelated typo gives no 'Did you mean'."""
+    app = typer.Typer()
+
+    @app.command()
+    def hello():
+        typer.echo("Hello!")
+
+    @app.command()
+    def greet():
+        typer.echo("Greet!")
+
+    result = runner.invoke(app, ["zzzzzzz"])
+    assert result.exit_code != 0
+    assert "Did you mean" not in result.output
+
+
+def test_typer_group_resolve_command_suggest_commands_disabled():
+    """With suggest_commands=False, typos produce no suggestion."""
+    from click.testing import CliRunner as ClickRunner
+
+    grp = TyperGroup(name="cli", suggest_commands=False)
+
+    @grp.command()
+    def hello():
+        typer.echo("Hello!")
+
+    @grp.command()
+    def greet():
+        typer.echo("Greet!")
+
+    click_runner = ClickRunner()
+    result = click_runner.invoke(grp, ["helo"])
+    assert result.exit_code != 0
+    assert "Did you mean" not in result.output
+
+
 # ---- TyperGroup.main (non-standalone) ----
 
 def test_typer_group_main_invokes_subcommand():
