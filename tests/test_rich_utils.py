@@ -449,6 +449,51 @@ def test_rich_format_help_group_command_with_custom_panel():
     assert "Custom Commands" in result.output
 
 
+def test_print_options_panel_secondary_long_opts():
+    console = Console(file=io.StringIO(), width=80)
+    option = click.Option(["--flag/--no-flag"], default=False, help="A flag")
+    ctx = click.Context(click.Command("test"))
+    _print_options_panel(
+        name=OPTIONS_PANEL_TITLE,
+        params=[option],
+        ctx=ctx,
+        markup_mode=MARKUP_MODE_RICH,
+        console=console,
+    )
+    output = console.file.getvalue()
+    assert "--no-flag" in output
+
+
+def test_print_options_panel_secondary_short_opts():
+    console = Console(file=io.StringIO(), width=80)
+    option = click.Option(["-f/-F"], default=False, help="A short flag")
+    ctx = click.Context(click.Command("test"))
+    _print_options_panel(
+        name=OPTIONS_PANEL_TITLE,
+        params=[option],
+        ctx=ctx,
+        markup_mode=MARKUP_MODE_RICH,
+        console=console,
+    )
+    output = console.file.getvalue()
+    assert len(output) > 0
+
+
+def test_print_options_panel_number_range_with_range_str():
+    console = Console(file=io.StringIO(), width=80)
+    option = click.Option(["--count"], type=click.IntRange(0, 10), default=5, help="A count")
+    ctx = click.Context(click.Command("test"))
+    _print_options_panel(
+        name=OPTIONS_PANEL_TITLE,
+        params=[option],
+        ctx=ctx,
+        markup_mode=MARKUP_MODE_RICH,
+        console=console,
+    )
+    output = console.file.getvalue()
+    assert len(output) > 0
+
+
 def test_rich_format_help_epilog_content():
     app = typer.Typer(epilog="This is the epilog text.")
 
