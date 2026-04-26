@@ -675,3 +675,63 @@ def test_option_get_help_record_rich_markup_mode_escape(monkeypatch):
     result = opt.get_help_record(ctx)
     assert result is not None
     assert "required" in result[1]
+
+
+# ---- _main uncovered lines ----
+
+def test_main_args_from_sys_argv(monkeypatch):
+    """Line 171: args=None causes sys.argv[1:] to be used."""
+    cmd = TyperCommand(name="test", callback=lambda: None)
+    monkeypatch.setattr(sys, "argv", ["prog"])
+    with pytest.raises(SystemExit) as exc_info:
+        cmd.main()
+    assert exc_info.value.code == 0
+
+
+def test_main_click_exception_non_standalone():
+    """Line 206: ClickException re-raised when standalone_mode=False."""
+    @click.command(cls=TyperCommand)
+    def cmd():
+        raise click.ClickException("non-standalone error")
+    with pytest.raises(click.ClickException):
+        cmd.main(args=[], standalone_mode=False)
+
+
+def test_main_os_error_epipe(monkeypatch):
+    """Lines 217-220: OSError with EPIPE errno calls sys.exit(1)."""
+    import errno as _errno
+    @click.command(cls=TyperCommand)
+    def cmd():
+        raise OSError(_errno.EPIPE, "Broken pipe")
+    with pytest.raises(SystemExit) as exc_info:
+        cmd.main(args=[])
+    assert exc_info.value.code == 1
+
+
+def test_main_os_error_non_epipe():
+    """Line 222: OSError with non-EPIPE errno is re-raised."""
+    import errno as _errno
+    @click.command(cls=TyperCommand)
+    def cmd():
+        raise OSError(_errno.ENOENT, "File not found")
+    with pytest.raises(OSError):
+        cmd.main(args=[])
+
+
+def test_main_abort_non_standalone():
+    """Line 238: click.Abort re-raised when standalone_mode=False."""
+    @click.command(cls=TyperCommand)
+    def cmd():
+        raise click.Abort()
+    with pytest.raises(click.Abort):
+        cmd.main(args=[], standalone_mode=False)
+
+
+def test_main_abort_no_rich():
+    """Line 245: click.echo('Aborted!') when rich_markup_mode=None."""
+    def raise_abort():
+        raise click.Abort()
+    cmd = TyperCommand(name="test", callback=raise_abort, rich_markup_mode=None)
+    with pytest.raises(SystemExit) as exc_info:
+        cmd.main(args=[])
+    assert exc_info.value.code == 1
