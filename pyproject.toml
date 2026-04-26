@@ -82,6 +82,7 @@ tests = [
     "ty >=0.0.9",
     "pytest >=9.0.0",
     "pytest-cov >=4.0.0",
+    "pytest-mock >=3.0.0",
     "pytest-sugar >=0.9.5",
     "pytest-xdist >=1.32.0",
     "rich >=12.3.0",
@@ -115,6 +116,7 @@ filterwarnings = [
 
 [tool.coverage.run]
 parallel = true
+branch = true
 data_file = "coverage/.coverage"
 source = [
     "docs_src",
